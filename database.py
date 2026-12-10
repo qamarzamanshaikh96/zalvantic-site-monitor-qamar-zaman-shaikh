@@ -119,3 +119,31 @@ def save_seo_result(result: dict):
             result.get("error"),
         ))
         conn.commit()
+
+
+def get_latency_trend(url: str, limit: int = 5) -> list[dict]:
+    with sqlite3.connect(DB_NAME) as conn:
+        conn.row_factory = sqlite3.Row
+        cursor = conn.cursor()
+        rows = cursor.execute("""
+            SELECT latency_ms, status_code, is_online, checked_at
+            FROM uptime_logs
+            WHERE url = ?
+            ORDER BY id DESC
+            LIMIT ?
+        """, (url, limit)).fetchall()
+        return [dict(row) for row in reversed(rows)]
+
+
+def get_ssl_trend(hostname: str, limit: int = 5) -> list[dict]:
+    with sqlite3.connect(DB_NAME) as conn:
+        conn.row_factory = sqlite3.Row
+        cursor = conn.cursor()
+        rows = cursor.execute("""
+            SELECT days_remaining, ssl_valid, checked_at
+            FROM ssl_logs
+            WHERE hostname = ?
+            ORDER BY id DESC
+            LIMIT ?
+        """, (hostname, limit)).fetchall()
+        return [dict(row) for row in reversed(rows)]
