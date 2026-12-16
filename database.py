@@ -57,6 +57,14 @@ def init_db():
             )
         """)
 
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS alert_logs (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                message TEXT NOT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+
         conn.commit()
 
 
@@ -118,6 +126,13 @@ def save_seo_result(result: dict):
             result.get("has_sitemap_xml"),
             result.get("error"),
         ))
+        conn.commit()
+
+
+def save_alert(message: str):
+    with sqlite3.connect(DB_NAME) as conn:
+        cursor = conn.cursor()
+        cursor.execute("INSERT INTO alert_logs (message) VALUES (?)", (message,))
         conn.commit()
 
 

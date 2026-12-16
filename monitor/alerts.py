@@ -4,17 +4,23 @@ def evaluate_site_alerts(
     ssl_res: dict,
     broken_links: list,
     seo_res: dict,
+    latency_threshold_ms: float = 2000.0,
     ssl_warning_days: int = 15,
-) -> list:
-    """Uptime, SSL, broken links aur SEO results ke basis par alerts generate karta hai."""
+) -> list[str]:
     alerts = []
 
-    # 1. Uptime Alert
+    # 1. Uptime & Latency Rules
     if not uptime_res.get("is_online"):
         status = uptime_res.get("status_code")
         alerts.append(f"[ALERT - UPTIME] {url} is DOWN or unreachable (status={status})")
+    else:
+        latency = uptime_res.get("latency_ms")
+        if isinstance(latency, (int, float)) and latency > latency_threshold_ms:
+            alerts.append(
+                f"[ALERT - LATENCY] {url} response is slow ({latency}ms > {latency_threshold_ms}ms)"
+            )
 
-    # 2. SSL Alert
+    # 2. SSL Certificate Rules
     ssl_valid = ssl_res.get("ssl_valid")
     days_left = ssl_res.get("days_remaining")
     if not ssl_valid:
@@ -24,13 +30,13 @@ def evaluate_site_alerts(
             f"[ALERT - SSL] SSL certificate for {url} expires in {days_left} days"
         )
 
-    # 3. Broken Links Alert
+    # 3. Broken Links Rule
     if broken_links:
         alerts.append(
             f"[ALERT - BROKEN LINKS] {url} has {len(broken_links)} broken link(s)"
         )
 
-    # 4. SEO Basics Alerts
+    # 4. SEO Basics Rules
     if seo_res.get("error"):
         alerts.append(f"[ALERT - SEO] Could not analyze SEO for {url}: {seo_res['error']}")
     else:

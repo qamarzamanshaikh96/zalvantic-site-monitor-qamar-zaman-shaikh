@@ -6,12 +6,15 @@ from monitor.ssl_check import check_ssl
 from monitor.crawler import find_broken_links
 from monitor.seo_check import check_seo_basics
 from monitor.trend import show_trends
+from monitor.alerts import evaluate_site_alerts
+from monitor.notifier import send_alert_notification
 from database import (
     init_db,
     save_uptime_result,
     save_ssl_result,
     save_broken_link_result,
     save_seo_result,
+    save_alert,
 )
 
 WEBSITES = [
@@ -23,6 +26,7 @@ WEBSITES = [
 
 def run_checks():
     print("\n--- Running Scheduled Site, SSL, Broken Link & SEO Checks ---")
+    all_alerts = []
 
     for url in WEBSITES:
         uptime_res = check_website(url)
@@ -51,7 +55,20 @@ def run_checks():
             f"H1: {seo_res['h1_count']}, Missing Alt: {seo_res['images_missing_alt']}"
         )
 
+        site_alerts = evaluate_site_alerts(
+            url=url,
+            uptime_res=uptime_res,
+            ssl_res=ssl_res,
+            broken_links=broken_links,
+            seo_res=seo_res,
+        )
+        all_alerts.extend(site_alerts)
+
+    for alert in all_alerts:
+        save_alert(alert)
+
     show_trends(WEBSITES, limit=5)
+    send_alert_notification(all_alerts, total_sites=len(WEBSITES))
     print("--- Checks Completed & Saved to DB ---")
 
 
